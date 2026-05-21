@@ -1,0 +1,7 @@
+node_modules/
+.netlify/
+preview-*.png
+dwg-preview-*.png
+dwg-quicklook/
+npm-debug.log*
+.DS_Store

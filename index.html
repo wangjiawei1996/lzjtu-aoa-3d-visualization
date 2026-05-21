@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>兰交大AOA工艺三维可视化系统</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./src/vendor/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="topbar">
+        <div>
+          <p class="eyebrow">AOA Digital Twin</p>
+          <h1>兰交大AOA工艺三维可视化系统</h1>
+        </div>
+        <div class="status-strip" aria-label="关键运行指标">
+          <div>
+            <span>今日水量</span><strong id="flowMetric">12,548 m3</strong>
+          </div>
+          <div>
+            <span>出水 TN</span><strong id="tnMetric">13.9 mg/L</strong>
+          </div>
+          <div><span>设备在线率</span><strong>98.6%</strong></div>
+          <div class="alarm-pill" id="alarmPill">缺氧池 DO 偏高</div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <aside class="panel left-panel">
+          <div class="panel-heading">
+            <span>全景驾驶舱</span>
+            <button class="icon-button" id="resetCamera" title="重置视角">
+              ⌂
+            </button>
+          </div>
+          <div class="metric-grid">
+            <div>
+              <span>进水 COD</span><strong>355</strong><small>mg/L</small>
+            </div>
+            <div><span>氨氮</span><strong>31.6</strong><small>mg/L</small></div>
+            <div><span>MLSS</span><strong>3762</strong><small>mg/L</small></div>
+            <div><span>ORP</span><strong>-60.6</strong><small>mV</small></div>
+          </div>
+          <div class="toggle-row">
+            <label
+              ><input id="transparentToggle" type="checkbox" checked />
+              透明化构筑物</label
+            >
+            <label
+              ><input id="particlesToggle" type="checkbox" checked />
+              微观反应粒子</label
+            >
+          </div>
+          <div class="mode-tabs" role="tablist">
+            <button class="active" data-mode="overview">厂区漫游</button>
+            <button data-mode="micro">生化反应</button>
+            <button data-mode="training">仿真演练</button>
+          </div>
+          <div class="process-demo">
+            <div class="process-demo-head">
+              <span>AOA 工艺流程演示</span>
+              <div>
+                <button class="mini-button" id="playProcess" title="播放流程">▶</button>
+                <button class="mini-button" id="nextProcess" title="下一步">›</button>
+              </div>
+            </div>
+            <div class="process-step" id="processStepName">① 进水与格栅过滤</div>
+            <p id="processDescription">
+              原水从左侧进水渠道进入，经粗细格栅去除悬浮物、漂浮物和大颗粒杂质。
+            </p>
+            <div class="formula-box" id="processFormula">SS / 漂浮物 → 格栅截留</div>
+            <div class="process-dots" id="processDots" aria-label="工艺步骤进度"></div>
+          </div>
+          <div class="legend">
+            <p><i class="anaerobic"></i>厌氧区：释磷与内碳源储存</p>
+            <p><i class="aerobic"></i>好氧区：曝气、硝化与吸磷</p>
+            <p><i class="anoxic"></i>缺氧区：反硝化脱氮</p>
+          </div>
+        </aside>
+
+        <section class="scene-wrap">
+          <canvas id="scene"></canvas>
+          <div class="scene-hud">
+            <div>
+              <span>当前区域</span>
+              <strong id="zoneName">AOA 生化池组</strong>
+            </div>
+            <div>
+              <span>视角</span>
+              <strong id="cameraMode">360° 巡航</strong>
+            </div>
+          </div>
+          <div class="orbit-hint">左键拖拽旋转 · 滚轮缩放 · 右键平移 · 双击聚焦</div>
+        </section>
+
+        <aside class="panel right-panel">
+          <div class="panel-heading">
+            <span>DCS 仿真控制</span>
+            <button class="icon-button" id="faultButton" title="触发故障演练">
+              ⚠
+            </button>
+          </div>
+          <label class="slider-line"
+            >进水量 <strong id="flowValue">12548</strong> m3/d<input
+              id="flowInput"
+              type="range"
+              min="8000"
+              max="18000"
+              value="12548"
+          /></label>
+          <label class="slider-line"
+            >回流比 <strong id="returnValue">1.71</strong
+            ><input
+              id="returnInput"
+              type="range"
+              min="0.8"
+              max="3.0"
+              value="1.71"
+              step="0.01"
+          /></label>
+          <label class="slider-line"
+            >内循环比 <strong id="recycleValue">2.20</strong
+            ><input
+              id="recycleInput"
+              type="range"
+              min="1.0"
+              max="4.0"
+              value="2.20"
+              step="0.05"
+          /></label>
+          <label class="slider-line"
+            >DO 设定 <strong id="doValue">1.80</strong> mg/L<input
+              id="doInput"
+              type="range"
+              min="0.2"
+              max="4.0"
+              value="1.8"
+              step="0.05"
+          /></label>
+
+          <div class="equipment-card" id="equipmentCard">
+            <span>设备健康透视</span>
+            <h2>鼓风机 B-02</h2>
+            <div class="equipment-stats">
+              <p>电流 <strong>42 A</strong></p>
+              <p>温度 <strong>68 °C</strong></p>
+              <p>振动 <strong>3.1 mm/s</strong></p>
+              <p>寿命预测 <strong>91 天</strong></p>
+            </div>
+          </div>
+
+          <div class="training-card">
+            <div><span>应急评分</span><strong id="scoreValue">86</strong></div>
+            <p id="suggestionText">
+              建议下调缺氧池附近曝气泄漏，维持 DO &lt; 0.5 mg/L。
+            </p>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
