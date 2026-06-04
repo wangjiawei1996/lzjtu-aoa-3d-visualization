@@ -7,21 +7,21 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x041012);
-scene.fog = new THREE.Fog(0x041012, 34, 105);
+scene.background = new THREE.Color(0x8fc9ff);
+scene.fog = new THREE.Fog(0xbfe4ff, 48, 140);
 
 const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 120);
 camera.position.set(15, 12, 18);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.055;
-controls.enablePan = true;
-controls.screenSpacePanning = true;
-controls.panSpeed = 0.48;
-controls.rotateSpeed = 0.42;
-controls.zoomSpeed = 0.62;
+controls.enablePan = false;
+controls.screenSpacePanning = false;
+controls.panSpeed = 0.35;
+controls.rotateSpeed = 0.34;
+controls.zoomSpeed = 0.48;
 controls.minDistance = 4.2;
-controls.maxDistance = 48;
+controls.maxDistance = 44;
 controls.minPolarAngle = Math.PI * 0.08;
 controls.maxPolarAngle = Math.PI * 0.46;
 controls.zoomToCursor = true;
@@ -60,16 +60,25 @@ const processSteps = [
     gas: []
   },
   {
-    name: "② 提升泵房与配水井",
-    description: "预处理后的污水由提升泵房加压，经配水井均匀分配后进入 AOA 生化池前端。",
-    formula: "Qin → 提升泵 → 配水井 → AOA 前端",
+    name: "② 初沉池去除可沉悬浮物",
+    description: "沉砂后的污水进入初沉池，较重颗粒和部分有机悬浮物沉降为初沉污泥，减轻后续 AOA 生化负荷。",
+    formula: "可沉 SS + 部分 BOD → 初沉污泥",
+    focus: [-15.8, 1.75, 1.9],
+    route: [[-18.8, 1.25, -0.6], [-15.8, 1.75, 1.9]],
+    waterBoost: 0.04,
+    gas: []
+  },
+  {
+    name: "③ 提升泵房与配水井",
+    description: "初沉出水由提升泵房加压，经配水井均匀分配后进入 AOA 生化池前端。",
+    formula: "初沉出水 → 提升泵 → 配水井 → AOA 前端",
     focus: [-14.2, 1.9, -6.6],
-    route: [[-18.8, 1.25, -0.6], [-18.8, 1.85, 6.8], [-14.2, 2.05, -6.6], [-11.8, 2.3, -5.2]],
+    route: [[-15.8, 1.75, 1.9], [-18.8, 1.85, 6.8], [-14.2, 2.05, -6.6], [-11.8, 2.3, -5.2]],
     waterBoost: 0.06,
     gas: []
   },
   {
-    name: "③ 厌氧段释磷与储碳",
+    name: "④ 厌氧段释磷与储碳",
     description: "污水进入厌氧区，聚磷菌释放磷酸盐，同时吸收易降解 COD 并转化为内碳源 PHA。",
     formula: "有机物 + PAO → PHA；Poly-P → PO₄³⁻",
     focus: [-8.2, 2.2, -1.5],
@@ -78,7 +87,7 @@ const processSteps = [
     gas: ["CO₂", "PO₄³⁻"]
   },
   {
-    name: "④ 好氧段曝气硝化",
+    name: "⑤ 好氧段曝气硝化",
     description: "鼓风机向好氧池供气，氨氮在硝化菌作用下转化为亚硝酸盐和硝酸盐，聚磷菌过量吸磷。",
     formula: "NH₄⁺ + 2O₂ → NO₃⁻ + 2H⁺ + H₂O",
     focus: [0, 2.2, -1.5],
@@ -87,7 +96,7 @@ const processSteps = [
     gas: ["O₂", "NO₂⁻", "NO₃⁻"]
   },
   {
-    name: "⑤ 缺氧段反硝化脱氮",
+    name: "⑥ 缺氧段反硝化脱氮",
     description: "硝酸盐回流到缺氧池，反硝化菌利用内碳源将 NO₃⁻ 逐步还原为氮气并逸出水面。",
     formula: "NO₃⁻ → NO₂⁻ → NO → N₂O → N₂↑",
     focus: [8.2, 2.2, -1.5],
@@ -96,7 +105,7 @@ const processSteps = [
     gas: ["N₂↑", "N₂O", "CO₂"]
   },
   {
-    name: "⑥ 二沉池泥水分离",
+    name: "⑦ 二沉池泥水分离",
     description: "混合液进入二沉池，活性污泥沉降，一部分污泥回流维持 MLSS，剩余污泥排出系统。",
     formula: "混合液 → 上清液 + 回流污泥 RAS",
     focus: [18.6, 1.9, -1.9],
@@ -105,7 +114,7 @@ const processSteps = [
     gas: []
   },
   {
-    name: "⑦ 消毒渠与达标出水",
+    name: "⑧ 消毒渠与达标出水",
     description: "二沉池上清液进入接触消毒渠，完成末端消毒后排放，TN、氨氮、COD 和 TP 达到控制目标。",
     formula: "ClO⁻ + H₂O ⇌ HOCl + OH⁻；出水指标↓",
     focus: [24.3, 1.25, 3.8],
@@ -114,7 +123,7 @@ const processSteps = [
     gas: []
   },
   {
-    name: "⑧ 内回流与污泥回流",
+    name: "⑨ 内回流与污泥回流",
     description: "硝化液由好氧末端回流至缺氧段，二沉池污泥回流至前端，形成连续 AOA 稳态循环。",
     formula: "NO₃⁻ 内回流 + RAS → 缺氧/厌氧前端",
     focus: [3.6, 2.4, 2.8],
@@ -123,7 +132,7 @@ const processSteps = [
     gas: ["NO₃⁻", "RAS"]
   },
   {
-    name: "⑨ 剩余污泥排放与浓缩",
+    name: "⑩ 剩余污泥排放与浓缩",
     description: "系统将剩余污泥从二沉池排至污泥浓缩单元，避免污泥龄过高并稳定生物量。",
     formula: "WAS → 污泥浓缩；SRT = 系统污泥量 / 排泥量",
     focus: [18.5, 1.4, 8.3],
@@ -134,8 +143,12 @@ const processSteps = [
 ];
 
 const mats = {
-  ground: new THREE.MeshStandardMaterial({ color: 0x143034, roughness: 0.78 }),
-  road: new THREE.MeshStandardMaterial({ color: 0x26363a, roughness: 0.88 }),
+  ground: new THREE.MeshStandardMaterial({ color: 0x78aa61, roughness: 0.84 }),
+  grassDark: new THREE.MeshStandardMaterial({ color: 0x4f9149, roughness: 0.92 }),
+  fence: new THREE.MeshStandardMaterial({ color: 0xd8e7e3, metalness: 0.45, roughness: 0.32 }),
+  cloud: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 }),
+  road: new THREE.MeshStandardMaterial({ color: 0x20282b, roughness: 0.9 }),
+  roadLine: new THREE.MeshStandardMaterial({ color: 0xf4f1c5, roughness: 0.62 }),
   concrete: new THREE.MeshStandardMaterial({ color: 0x6f8584, roughness: 0.72 }),
   concreteDark: new THREE.MeshStandardMaterial({ color: 0x415655, roughness: 0.84 }),
   building: new THREE.MeshStandardMaterial({ color: 0x24454b, roughness: 0.58 }),
@@ -165,9 +178,9 @@ const mats = {
   alert: new THREE.MeshStandardMaterial({ color: 0xff4b52, emissive: 0x8f1018, emissiveIntensity: 1.2 })
 };
 
-scene.add(new THREE.HemisphereLight(0xc9fff4, 0x081113, 1.65));
+scene.add(new THREE.HemisphereLight(0xeaf8ff, 0x7aa66e, 1.8));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-sun.position.set(18, 26, 10);
+sun.position.set(28, 36, 18);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 scene.add(sun);
@@ -176,12 +189,17 @@ const plant = new THREE.Group();
 scene.add(plant);
 const equipments = [];
 
-const ground = new THREE.Mesh(new THREE.BoxGeometry(54, 0.25, 38), mats.ground);
+const ground = new THREE.Mesh(new THREE.BoxGeometry(76, 0.25, 54), mats.ground);
 ground.position.y = -0.15;
 ground.receiveShadow = true;
 plant.add(ground);
 
-const road = new THREE.Mesh(new THREE.BoxGeometry(54, 0.05, 3.2), mats.road);
+const yard = new THREE.Mesh(new THREE.BoxGeometry(66, 0.08, 44), mats.grassDark);
+yard.position.set(0, -0.08, 0);
+yard.receiveShadow = true;
+plant.add(yard);
+
+const road = new THREE.Mesh(new THREE.BoxGeometry(58, 0.06, 3.2), mats.road);
 road.position.set(0, 0.02, 10.4);
 road.receiveShadow = true;
 plant.add(road);
@@ -190,6 +208,35 @@ const serviceRoad = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.055, 34), mats.r
 serviceRoad.position.set(-21.5, 0.03, -1.2);
 serviceRoad.receiveShadow = true;
 plant.add(serviceRoad);
+
+addBox(plant, "厂区主柏油路", [62, 0.07, 4.2], [0, 0.045, 15.0], mats.road, { equipment: "厂区柏油主路" });
+addBox(plant, "厂区北侧柏油路", [62, 0.06, 2.8], [0, 0.04, -17.2], mats.road, { equipment: "厂区柏油环路" });
+addBox(plant, "厂区西侧柏油路", [4.2, 0.07, 42], [-28.2, 0.045, 0], mats.road, { equipment: "厂区柏油支路" });
+addBox(plant, "厂区东侧柏油路", [3.2, 0.06, 34], [30.2, 0.04, 0], mats.road, { equipment: "厂区柏油支路" });
+for (let x = -27; x <= 27; x += 6) {
+  addBox(plant, "主路车道线", [2.2, 0.012, 0.08], [x, 0.09, 15], mats.roadLine);
+  addBox(plant, "北路车道线", [2.0, 0.012, 0.07], [x, 0.085, -17.2], mats.roadLine);
+}
+for (let z = -15; z <= 15; z += 5) {
+  addBox(plant, "支路车道线", [0.08, 0.012, 1.8], [-28.2, 0.09, z], mats.roadLine);
+  addBox(plant, "东路车道线", [0.07, 0.012, 1.6], [30.2, 0.085, z], mats.roadLine);
+}
+
+addCloud(-22, 24, -34, 2.2);
+addCloud(8, 28, -38, 2.8);
+addCloud(28, 22, -22, 1.9);
+addCloud(-34, 20, 12, 1.8);
+addCloud(20, 26, 28, 2.3);
+addFenceSegment(-33, 33, -20.5);
+addFenceSegment(-33, 33, 20.5);
+for (let i = -30; i <= 30; i += 6) {
+  addTree(i, -18.2, 0.95 + (Math.abs(i) % 12) * 0.02);
+  addTree(i + 2.2, 18.0, 0.82);
+}
+for (let z = -14; z <= 14; z += 5.6) {
+  addTree(-31.5, z, 0.78);
+  addTree(31.5, z + 1.8, 0.86);
+}
 
 function addBox(parent, name, size, position, material, userData = {}) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -480,6 +527,47 @@ function addDimensionLine(text, from, to, labelOffset = [0, 0.25, 0]) {
   plant.add(label);
 }
 
+function addCloud(x, y, z, scale = 1) {
+  const group = new THREE.Group();
+  const parts = [
+    [-0.8, 0, 0, 0.72],
+    [0, 0.08, 0, 1],
+    [0.82, 0, 0.05, 0.64],
+    [0.2, -0.1, 0.42, 0.58]
+  ];
+  parts.forEach(([px, py, pz, r]) => {
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(r * scale, 20, 14), mats.cloud);
+    puff.position.set(px * scale, py * scale, pz * scale);
+    group.add(puff);
+  });
+  group.position.set(x, y, z);
+  scene.add(group);
+  return group;
+}
+
+function addTree(x, z, scale = 1) {
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * scale, 0.12 * scale, 1.1 * scale, 10), new THREE.MeshStandardMaterial({ color: 0x8b5f35, roughness: 0.8 }));
+  trunk.position.set(x, 0.55 * scale, z);
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.62 * scale, 16, 12), new THREE.MeshStandardMaterial({ color: 0x2f8f50, roughness: 0.86 }));
+  crown.position.set(x, 1.28 * scale, z);
+  plant.add(trunk, crown);
+}
+
+function addFenceSegment(x1, x2, z, y = 0.82) {
+  const railTop = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, Math.abs(x2 - x1), 8), mats.fence);
+  railTop.rotation.z = Math.PI / 2;
+  railTop.position.set((x1 + x2) / 2, y, z);
+  plant.add(railTop);
+  const railMid = railTop.clone();
+  railMid.position.y = y - 0.38;
+  plant.add(railMid);
+  for (let x = x1; x <= x2; x += 2.4) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.0, 8), mats.fence);
+    post.position.set(x, 0.48, z);
+    plant.add(post);
+  }
+}
+
 const basinGroup = new THREE.Group();
 plant.add(basinGroup);
 
@@ -563,6 +651,17 @@ addDebrisField();
 addBox(plant, "沉砂渠", [4.7, 0.62, 2.2], [-18.8, 0.55, -0.65], mats.concrete, { equipment: "曝气沉砂渠" });
 addBox(plant, "沉砂渠水面", [4.25, 0.12, 1.8], [-18.8, 0.92, -0.65], mats.waterDark, { equipment: "沉砂渠水面" });
 addBox(plant, "砂斗", [1.05, 0.32, 0.82], [-17.7, 0.32, -0.65], mats.debris, { equipment: "沉砂斗" });
+const primaryGroup = new THREE.Group();
+const primaryOuter = addCylinder(primaryGroup, "初沉池外壁", 3.6, 3.6, 1.18, [-15.8, 0.74, 1.9], mats.concrete, 72, { equipment: "初沉池" });
+const primaryWater = addCylinder(primaryGroup, "初沉池水面", 3.18, 3.18, 0.1, [-15.8, 1.38, 1.9], mats.waterDark, 72, { equipment: "初沉池水面" });
+const primaryBridge = addBox(primaryGroup, "初沉池刮泥桥", [7.2, 0.12, 0.18], [-15.8, 1.68, 1.9], mats.rail, { equipment: "初沉池刮泥机" });
+const primaryHopper = addCylinder(primaryGroup, "初沉污泥斗", 0.82, 1.48, 0.82, [-15.8, 0.2, 1.9], mats.debris, 36, { equipment: "初沉污泥斗" });
+const primaryLabel = makeLabel("初沉池", 0xf7d96a);
+primaryLabel.position.set(-15.8, 2.75, -1.65);
+primaryLabel.scale.set(2.15, 0.64, 1);
+primaryGroup.add(primaryLabel);
+plant.add(primaryGroup);
+equipments.push(primaryOuter, primaryWater, primaryBridge, primaryHopper);
 addCylinder(plant, "配水井", 1.35, 1.35, 1.25, [-13.6, 0.75, -6.2], mats.concrete, 48, { equipment: "配水井" });
 addCylinder(plant, "配水井水面", 1.12, 1.12, 0.08, [-13.6, 1.42, -6.2], mats.waterDark, 48, { equipment: "配水井" });
 addBuilding("提升泵房", -19.2, 7.6, 4.8, 3.5, 2.7, "提升泵房");
@@ -604,6 +703,7 @@ const mainWaterRoute = [
   [-18.8, 1.08, -5.0],
   [-18.8, 1.08, -3.45],
   [-18.8, 1.08, -0.65],
+  [-15.8, 1.48, 1.9],
   [-18.8, 1.65, 6.8],
   [-13.6, 1.65, -6.2],
   [-8.2, 2.85, -5.2],
@@ -629,6 +729,11 @@ const wasRoute = [
   [18.6, 1.2, 8.2],
   [21.8, 1.2, 8.2]
 ];
+const primarySludgeRoute = [
+  [-15.8, 1.02, 1.9],
+  [-15.8, 0.95, 8.2],
+  [21.8, 1.15, 8.2]
+];
 const airRoute = [
   [-6.8, 2.8, 13.3],
   [-4.2, 2.8, 6.0],
@@ -639,12 +744,14 @@ addRouteLine("主水线", mainWaterRoute, mats.routeMain, 0.03);
 addRouteLine("内回流线", internalRecycleRoute, mats.routeRecycle, 0.42);
 addRouteLine("污泥回流线", rasRoute, mats.routeSludge, -0.08);
 addRouteLine("剩余污泥线", wasRoute, mats.routeSludge, -0.08);
+addRouteLine("初沉污泥线", primarySludgeRoute, mats.routeSludge, -0.08);
 addRouteLine("空气管线", airRoute, mats.routeAir, 0.7);
 addRouteArrows(mainWaterRoute, mats.arrow, 2);
 const mainWaterComets = createFlowComets("主水连续流", mainWaterRoute, 30, 0xd9ffff, 0.095, 0.22, 0.047, "water");
 const recycleComets = createFlowComets("硝化液内回流", internalRecycleRoute, 12, 0x47e58f, 0.075, 0.55, 0.058, "recycle");
 const rasComets = createFlowComets("污泥回流", rasRoute, 13, 0xb78352, 0.125, -0.02, 0.038, "sludge");
 const wasComets = createFlowComets("剩余污泥流", wasRoute, 7, 0x7a5037, 0.14, -0.02, 0.028, "sludge");
+const primarySludgeComets = createFlowComets("初沉污泥流", primarySludgeRoute, 8, 0x8a6848, 0.13, -0.02, 0.026, "sludge");
 const airComets = createFlowComets("曝气空气流", airRoute, 16, 0x7ecbff, 0.06, 0.82, 0.092, "air");
 addLegendPost("亮白：主水流", -24.2, 13.8, 0xd9ffff);
 addLegendPost("绿：硝化液内回流", -24.2, 12.6, 0x47e58f);
@@ -655,6 +762,7 @@ addRouteTag("硝化液内回流", 6.4, 4.3, 4.2, 0x47e58f);
 addRouteTag("RAS 污泥回流", 5.0, 1.95, 6.9, 0xb78352);
 addRouteTag("曝气空气管", -2.4, 4.05, 6.1, 0x7ecbff);
 addRouteTag("WAS 剩余污泥", 20.5, 1.95, 9.5, 0x7a5037);
+addRouteTag("初沉污泥", -7.8, 1.85, 8.4, 0x8a6848);
 
 addSensor("COD", -20.9, -5.8, 0xf7d96a);
 addSensor("DO", 0.6, -3.8, 0x9ce9ff);
@@ -841,6 +949,7 @@ const dom = {
   processDescription: document.querySelector("#processDescription"),
   processFormula: document.querySelector("#processFormula"),
   processDots: document.querySelector("#processDots"),
+  focusButtons: [...document.querySelectorAll("[data-focus]")],
   flowInput: document.querySelector("#flowInput"),
   returnInput: document.querySelector("#returnInput"),
   recycleInput: document.querySelector("#recycleInput"),
@@ -858,6 +967,16 @@ const dom = {
   suggestionText: document.querySelector("#suggestionText"),
   equipmentCard: document.querySelector("#equipmentCard"),
   faultButton: document.querySelector("#faultButton")
+};
+
+const focusPresets = {
+  overview: { target: [1.5, 2.4, -1.4], distance: 31, mode: "overview", label: "360° 巡航" },
+  pretreat: { target: [-18.6, 1.6, -3.1], distance: 11, mode: "overview", label: "预处理查看" },
+  primary: { target: [-15.8, 1.7, 1.9], distance: 10.5, mode: "overview", label: "初沉池查看" },
+  aoa: { target: [0, 2.4, -1.5], distance: 16, mode: "micro", label: "AOA 池查看" },
+  secondary: { target: [18.6, 1.8, -1.9], distance: 11, mode: "overview", label: "二沉池查看" },
+  disinfection: { target: [24.5, 1.3, 3.8], distance: 9, mode: "overview", label: "出水查看" },
+  sludge: { target: [18.8, 1.2, 8.2], distance: 16, mode: "overview", label: "污泥线查看" }
 };
 
 function interpolateRoute(route, t) {
@@ -910,7 +1029,8 @@ function setProcessStep(index, fromUser = false) {
   });
 
   if (fromUser) {
-    activateMode(state.processStep >= 1 && state.processStep <= 4 ? "micro" : "overview");
+    activateMode(state.processStep >= 3 && state.processStep <= 5 ? "micro" : "overview");
+    flyTo(new THREE.Vector3(...step.focus), state.processStep >= 3 && state.processStep <= 5 ? 14 : 11, step.name.replace(/^[①②③④⑤⑥⑦⑧⑨⑩]\s*/, ""));
   }
 }
 
@@ -956,6 +1076,15 @@ function focusObject(object, label = "聚焦查看") {
   flyTo(center, Math.max(7, Math.min(24, size * 1.45)), label);
 }
 
+function focusPreset(key) {
+  const preset = focusPresets[key];
+  if (!preset) return;
+  state.mode = preset.mode;
+  dom.modeButtons.forEach((button) => button.classList.toggle("active", button.dataset.mode === preset.mode));
+  dom.focusButtons.forEach((button) => button.classList.toggle("active", button.dataset.focus === key));
+  flyTo(new THREE.Vector3(...preset.target), preset.distance, preset.label);
+}
+
 dom.transparentToggle.addEventListener("change", () => {
   state.transparent = dom.transparentToggle.checked;
   for (const basin of basins) {
@@ -983,6 +1112,9 @@ dom.modeButtons.forEach((button) => {
 
 dom.playProcess.addEventListener("click", toggleProcessPlayback);
 dom.nextProcess.addEventListener("click", advanceProcess);
+dom.focusButtons.forEach((button) => {
+  button.addEventListener("click", () => focusPreset(button.dataset.focus));
+});
 
 function activateMode(mode) {
   state.mode = mode;
@@ -1163,6 +1295,7 @@ function animate() {
   animateFlowComets(recycleComets, elapsed);
   animateFlowComets(rasComets, elapsed);
   animateFlowComets(wasComets, elapsed);
+  animateFlowComets(primarySludgeComets, elapsed);
   animateFlowComets(airComets, elapsed);
 
   processMarker.userData.phase = (processMarker.userData.phase + delta * 0.18) % 1;
